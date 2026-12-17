@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TP1 — Commande Optimale | Rapport & Préparation</title>
+  <style>
+    :root {
+      --bg-void: #050814;
+      --bg-nebula: #0a1026;
+      --bg-card: rgba(13, 20, 46, 0.78);
+      --bg-card-hover: rgba(18, 28, 64, 0.92);
+      --border-subtle: rgba(110, 168, 255, 0.18);
+      --border-glow: rgba(56, 217, 245, 0.45);
+      --text-primary: #eef3ff;
+      --text-secondary: #a8b7dc;
+      --text-muted: #7485b3;
+      --accent-blue: #4f8cff;
+      --accent-cyan: #38d9f5;
+      --accent-violet: #9b6bff;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --shadow-glow: 0 12px 40px rgba(3, 8, 24, 0.75);
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 7px;
+      --font-sans: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-serif: "Cambria Math", "STIX Two Text", Georgia, serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 15% 12%, rgba(79, 140, 255, 0.16), transparent 36%),
+        radial-gradient(circle at 85% 18%, rgba(155, 107, 255, 0.15), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(56, 217, 245, 0.10), transparent 45%),
+        linear-gradient(165deg, var(--bg-void) 0%, var(--bg-nebula) 55%, #060a19 100%);
+      min-height: 100vh;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    /* Animated starfield canvas behind content */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 22px 72px;
+    }
+
+    /* Header / Hero */
+    header.hero {
+      background: linear-gradient(135deg, rgba(16, 26, 60, 0.88), rgba(22, 18, 56, 0.85));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 34px;
+      box-shadow: var(--shadow-glow);
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    header.hero::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-violet));
+    }
+
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 168, 255, 0.28);
+      background: rgba(79, 140, 255, 0.12);
+      color: var(--accent-cyan);
+    }
+
+    .badge.violet {
+      color: #cbb2ff;
+      border-color: rgba(155, 107, 255, 0.35);
+      background: rgba(155, 107, 255, 0.14);
+    }
+
+    .badge.emerald {
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff 0%, var(--accent-cyan) 55%, #c4a7ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      max-width: 860px;
+    }
+
+    .author-line {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .author-line strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Sticky Horizontal Navigation TOC */
+    nav.toc {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 26px;
+      padding: 10px 14px;
+      background: rgba(10, 16, 38, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(3, 8, 24, 0.55);
+    }
+
+    nav.toc a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.83rem;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    nav.toc a:hover {
+      color: #fff;
+      background: rgba(56, 217, 245, 0.12);
+      border-color: var(--border-glow);
+    }
+
+    /* Cards & Sections */
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-glow);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.25s ease, background 0.25s ease;
+      scroll-margin-top: 84px;
+    }
+
+    section.card:hover {
+      border-color: rgba(79, 140, 255, 0.34);
+      background: var(--bg-card-hover);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #050814;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      flex-shrink: 0;
+    }
+
+    .step-num.violet {
+      background: linear-gradient(135deg, var(--accent-violet), var(--accent-blue));
+      color: #fff;
+    }
+
+    .step-num.emerald {
+      background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
+      color: #050814;
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 650;
+      color: var(--text-primary);
+    }
+
+    h3 {
+      font-size: 1.03rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      margin: 18px 0 8px;
+    }
+
+    p {
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    ul.clean-list {
+      margin: 8px 0 14px 20px;
+      color: var(--text-secondary);
+    }
+
+    ul.clean-list li {
+      margin-bottom: 7px;
+    }
+
+    ul.clean-list li strong {
+      color: var(--text-primary);
+    }
+
+    /* Math / Equation Blocks */
+    .math-box {
+      background: rgba(6, 11, 28, 0.85);
+      border-left: 3px solid var(--accent-cyan);
+      border-top: 1px solid rgba(110, 168, 255, 0.12);
+      border-right: 1px solid rgba(110, 168, 255, 0.12);
+      border-bottom: 1px solid rgba(110, 168, 255, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      margin: 12px 0;
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      color: #f4f7ff;
+      overflow-x: auto;
+    }
+
+    .math-box.violet {
+      border-left-color: var(--accent-violet);
+    }
+
+    .math-box.emerald {
+      border-left-color: var(--accent-emerald);
+    }
+
+    .math-box.amber {
+      border-left-color: var(--accent-amber);
+    }
+
+    .eq-line {
+      margin: 5px 0;
+    }
+
+    .eq-note {
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    /* Inline code */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: rgba(79, 140, 255, 0.14);
+      border: 1px solid rgba(110, 168, 255, 0.22);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #dbe7ff;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .mini-panel {
+      background: rgba(7, 13, 32, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .mini-panel h4 {
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbb2ff;
+      margin-bottom: 8px;
+    }
+
+    /* Lab Question Item */
+    .q-block {
+      background: rgba(7, 13, 32, 0.62);
+      border: 1px solid rgba(110, 168, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+
+    .q-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      font-size: 0.99rem;
+    }
+
+    .q-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #050814;
+      background: var(--accent-cyan);
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .q-tag.violet {
+      background: var(--accent-violet);
+      color: #fff;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    th {
+      color: var(--accent-cyan);
+      font-weight: 600;
+      background: rgba(79, 140, 255, 0.08);
+    }
+
+    td {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+
+    td.label-col {
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    td.ok-col {
+      font-family: var(--font-sans);
+      color: var(--accent-emerald);
+      font-weight: 600;
+    }
+
+    /* Interactive Simulator */
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 14px 0 18px;
+      padding: 16px;
+      background: rgba(6, 11, 28, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .control-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .control-item span.val {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .readout-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .readout {
+      background: rgba(10, 18, 44, 0.9);
+      border: 1px solid rgba(56, 217, 245, 0.22);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+    }
+
+    .readout .k {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .readout .v {
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      color: #fff;
+      font-weight: 600;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .plots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .canvas-wrap {
+      background: rgba(4, 8, 20, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .plot-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .plot-title span.sub {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    canvas.plot-canvas {
+      width: 100%;
+      height: 300px;
+      display: block;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 10px;
+      padding: 4px 6px 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 12px;
+      height: 4px;
+      border-radius: 2px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    /* Code block */
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(14, 24, 58, 0.95);
+      border: 1px solid var(--border-subtle);
+      border-bottom: none;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    button.copy-btn {
+      background: rgba(79, 140, 255, 0.18);
+      border: 1px solid rgba(79, 140, 255, 0.45);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button.copy-btn:hover {
+      background: rgba(56, 217, 245, 0.25);
+      border-color: var(--accent-cyan);
+    }
+
+    pre {
+      background: rgba(4, 8, 20, 0.95);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #dbe7ff;
+    }
+
+    footer.note {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 640px) {
+      header.hero, section.card {
+        padding: 20px 18px;
+      }
+      .plots-grid {
+        grid-template-columns: 1fr;
+      }
+      canvas.plot-canvas {
+        height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="container">
+    <!-- 1. Hero Header -->
+    <header class="hero">
+      <div class="meta-badges">
+        <span class="badge">U.S.T.H.B / F.G.E — Département d'Automatique</span>
+        <span class="badge violet">Master 2 (M2) • 2026–2027</span>
+        <span class="badge emerald">TP1 • Commande Optimale</span>
+      </div>
+      <h1>TP1 — Commande Optimale : Principe du Minimum de Pontriaguine</h1>
+      <p class="subtitle">
+        Rapport complet et préparation analytique : synthèse de la loi de commande optimale <em>u*</em>(<em>t</em>)
+        et des trajectoires d'état optimales <em>x</em><sub>1</sub>*(<em>t</em>), <em>x</em><sub>2</sub>*(<em>t</em>)
+        pour un double intégrateur à horizon fixé [0, 2] minimisant l'énergie quadratique <em>J</em>,
+        suivi de la résolution symbolique MATLAB (Q1–Q8) et des commentaires d'ingénierie.
+      </p>
+      <div class="author-line">
+        <span>Étudiant : <strong>Dahane Ahmed Lamine</strong></span>
+        <span>Module : <strong>Commande Optimale (Principe du Minimum de Pontriaguine)</strong></span>
+      </div>
+    </header>
+
+    <!-- 2. Navigation Bar -->
+    <nav class="toc" aria-label="Navigation des sections">
+      <a href="#donnees">Données</a>
+      <a href="#preparation">Préparation (Étapes 1–5)</a>
+      <a href="#labo">Travail de Laboratoire (Q1–Q8)</a>
+      <a href="#visualisation">Visualisation Interactive</a>
+      <a href="#conclusions">Commentaires &amp; Conclusions</a>
+      <a href="#matlab">Script MATLAB Complet</a>
+    </nav>
+
+    <!-- 3. Formulation du Problème -->
+    <section id="donnees" class="card">
+      <div class="step-header">
+        <span class="step-num violet">0</span>
+        <h2>Formulation du Problème</h2>
+      </div>
+      <p>
+        On considère un système dynamique linéaire du second ordre (double intégrateur) défini sur l'intervalle
+        <em>t</em> &isin; [<em>t</em><sub>0</sub>, <em>t</em><sub>f</sub>] = [0, 2], avec temps initial et temps final fixés :
+      </p>
+      <div class="math-box">
+        <div class="eq-line">ẋ<sub>1</sub>(t) = x<sub>2</sub>(t)</div>
+        <div class="eq-line">ẋ<sub>2</sub>(t) = u(t)</div>
+      </div>
+      <p>Le critère de performance quadratique à minimiser (énergie de commande) est :</p>
+      <div class="math-box">
+        <div class="eq-line">J(u) = &int;<sub>0</sub><sup>2</sup> u<sup>2</sup>(t) dt <span class="eq-note">&rArr; L(x, u, t) = u<sup>2</sup>, &nbsp; &phi;(x<sub>f</sub>, t<sub>f</sub>) = 0</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-panel">
+          <h4>Condition Initiale (t<sub>0</sub> = 0)</h4>
+          <div class="math-box" style="margin:0;">
+            <div class="eq-line">X(0) = [1, 2]<sup>T</sup> &nbsp;&rArr;&nbsp; x<sub>1</sub>(0) = 1, &nbsp; x<sub>2</sub>(0) = 2</div>
+          </div>
+        </div>
+        <div class="mini-panel">
+          <h4>Condition Terminale (t<sub>f</sub> = 2)</h4>
+          <div class="math-box" style="margin:0;">
+            <div class="eq-line">X(2) = [1, 0]<sup>T</sup> &nbsp;&rArr;&nbsp; x<sub>1</sub>(2) = 1, &nbsp; x<sub>2</sub>(2) = 0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Préparation (Étapes 1–5) -->
+    <section id="preparation" class="card">
+      <div class="step-header">
+        <span class="step-num">I</span>
+        <h2>Préparation — Résolution Analytique (Principe du Minimum de Pontriaguine)</h2>
+      </div>
+
+      <h3>Étape 1 — Formation du Hamiltonien</h3>
+      <p>
+        En posant <em>p</em><sup>0</sup> = 1 (cas normal) et le vecteur d'état adjoint
+        <em>p</em>(<em>t</em>) = [<em>p</em><sub>1</sub>(<em>t</em>), <em>p</em><sub>2</sub>(<em>t</em>)]<sup>T</sup>,
+        le Hamiltonien du problème s'écrit :
+      </p>
+      <div class="math-box">
+        <div class="eq-line">H(x, u, p, t) = L(x, u, t) + p<sub>1</sub>(t) &middot; f<sub>1</sub>(x, u, t) + p<sub>2</sub>(t) &middot; f<sub>2</sub>(x, u, t)</div>
+        <div class="eq-line">H(x, u, p, t) = u<sup>2</sup> + p<sub>1</sub> x<sub>2</sub> + p<sub>2</sub> u</div>
+      </div>
+
+      <h3>Étape 2 — Conditions Nécessaires d'Optimalité (C.N.O.)</h3>
+      <p>
+        Les états initial et final ainsi que <em>t</em><sub>0</sub> et <em>t</em><sub>f</sub> étant fixes, et la commande <em>u</em> &isin; &#8477; étant non bornée :
+      </p>
+      <div class="math-box">
+        <div class="eq-line"><strong>1. Équations d'état :</strong> &nbsp; ẋ<sub>1</sub> = &part;H/&part;p<sub>1</sub> = x<sub>2</sub>, &nbsp;&nbsp; ẋ<sub>2</sub> = &part;H/&part;p<sub>2</sub> = u</div>
+        <div class="eq-line"><strong>2. Équations adjointes :</strong> &nbsp; ṗ<sub>1</sub> = -&part;H/&part;x<sub>1</sub> = 0, &nbsp;&nbsp; ṗ<sub>2</sub> = -&part;H/&part;x<sub>2</sub> = -p<sub>1</sub></div>
+        <div class="eq-line"><strong>3. Condition de stationnarité :</strong> &nbsp; &part;H/&part;u = 2u + p<sub>2</sub> = 0</div>
+      </div>
+      <div class="math-box violet">
+        <div class="eq-line"><strong>Loi de commande optimale :</strong> &nbsp; u*(t) = -½ p<sub>2</sub>*(t)</div>
+        <div class="eq-line"><strong>Condition du second ordre (Legendre–Clebsch) :</strong> &nbsp; &part;<sup>2</sup>H/&part;u<sup>2</sup> = 2 &gt; 0 &nbsp;&rArr;&nbsp; <em>minimum strict garanti</em></div>
+      </div>
+
+      <h3>Étape 3 — Intégration du Système Adjoint et du Système d'État</h3>
+      <p>On intègre d'abord les équations adjointes en introduisant les constantes <em>c</em><sub>1</sub> et <em>c</em><sub>2</sub> :</p>
+      <div class="math-box">
+        <div class="eq-line">ṗ<sub>1</sub> = 0 &nbsp;&rArr;&nbsp; p<sub>1</sub>(t) = c<sub>1</sub></div>
+        <div class="eq-line">ṗ<sub>2</sub> = -p<sub>1</sub>(t) = -c<sub>1</sub> &nbsp;&rArr;&nbsp; p<sub>2</sub>(t) = -c<sub>1</sub> t + c<sub>2</sub></div>
+      </div>
+      <p>En reportant <em>p</em><sub>2</sub>(<em>t</em>) dans <em>u</em>(<em>t</em>) = -½ <em>p</em><sub>2</sub>(<em>t</em>) :</p>
+      <div class="math-box">
+        <div class="eq-line">u(t) = -½ (-c<sub>1</sub> t + c<sub>2</sub>) = (c<sub>1</sub> / 2) t - (c<sub>2</sub> / 2)</div>
+      </div>
+      <p>On intègre ensuite ẋ<sub>2</sub>(<em>t</em>) = <em>u</em>(<em>t</em>) (constante <em>c</em><sub>3</sub>), puis ẋ<sub>1</sub>(<em>t</em>) = <em>x</em><sub>2</sub>(<em>t</em>) (constante <em>c</em><sub>4</sub>) :</p>
+      <div class="math-box">
+        <div class="eq-line">x<sub>2</sub>(t) = &int; [(c<sub>1</sub> / 2) t - (c<sub>2</sub> / 2)] dt = (c<sub>1</sub> / 4) t<sup>2</sup> - (c<sub>2</sub> / 2) t + c<sub>3</sub></div>
+        <div class="eq-line">x<sub>1</sub>(t) = &int; [(c<sub>1</sub> / 4) t<sup>2</sup> - (c<sub>2</sub> / 2) t + c<sub>3</sub>] dt = (c<sub>1</sub> / 12) t<sup>3</sup> - (c<sub>2</sub> / 4) t<sup>2</sup> + c<sub>3</sub> t + c<sub>4</sub></div>
+      </div>
+
+      <h3>Étape 4 — Exploitation des Conditions aux Limites</h3>
+      <p><strong>Conditions initiales à t = 0 :</strong></p>
+      <div class="math-box">
+        <div class="eq-line">x<sub>1</sub>(0) = c<sub>4</sub> = 1 &nbsp;&rArr;&nbsp; <strong>c<sub>4</sub> = 1</strong></div>
+        <div class="eq-line">x<sub>2</sub>(0) = c<sub>3</sub> = 2 &nbsp;&rArr;&nbsp; <strong>c<sub>3</sub> = 2</strong></div>
+      </div>
+      <p><strong>Conditions terminales à t<sub>f</sub> = 2 :</strong></p>
+      <div class="math-box">
+        <div class="eq-line">x<sub>2</sub>(2) = (c<sub>1</sub> / 4)(4) - (c<sub>2</sub> / 2)(2) + 2 = c<sub>1</sub> - c<sub>2</sub> + 2 = 0 &nbsp;&rArr;&nbsp; c<sub>1</sub> - c<sub>2</sub> = -2 &nbsp;&nbsp; <em>(Éq. 1)</em></div>
+        <div class="eq-line">x<sub>1</sub>(2) = (c<sub>1</sub> / 12)(8) - (c<sub>2</sub> / 4)(4) + 2(2) + 1 = (2/3) c<sub>1</sub> - c<sub>2</sub> + 5 = 1 &nbsp;&rArr;&nbsp; (2/3) c<sub>1</sub> - c<sub>2</sub> = -4 &nbsp;&nbsp; <em>(Éq. 2)</em></div>
+      </div>
+      <p>En soustrayant <em>(Éq. 2)</em> de <em>(Éq. 1)</em> :</p>
+      <div class="math-box">
+        <div class="eq-line">(c<sub>1</sub> - c<sub>2</sub>) - [(2/3) c<sub>1</sub> - c<sub>2</sub>] = -2 - (-4) &nbsp;&rArr;&nbsp; (1/3) c<sub>1</sub> = 2 &nbsp;&rArr;&nbsp; <strong>c<sub>1</sub> = 6</strong></div>
+        <div class="eq-line">6 - c<sub>2</sub> = -2 &nbsp;&rArr;&nbsp; <strong>c<sub>2</sub> = 8</strong></div>
+      </div>
+      <div class="math-box amber">
+        <div class="eq-line"><strong>Note sur la transversalité :</strong> &nbsp; Le temps final <em>t</em><sub>f</sub> = 2 et l'état final <em>X</em>(2) = [1, 0]<sup>T</sup> étant tous deux fixés, aucune condition de transversalité supplémentaire sur <em>H</em>(<em>t</em><sub>f</sub>) n'est requise : <em>H</em>(<em>t</em><sub>f</sub>) est libre.</div>
+      </div>
+
+      <h3>Étape 5 — Loi de Commande, Trajectoires Optimales &amp; Coût Minimal</h3>
+      <div class="math-box emerald">
+        <div class="eq-line"><strong>Commande optimale :</strong> &nbsp; u*(t) = 3t - 4</div>
+        <div class="eq-line"><strong>État optimal x<sub>1</sub>*(t) :</strong> &nbsp; x<sub>1</sub>*(t) = 0.5 t<sup>3</sup> - 2 t<sup>2</sup> + 2 t + 1</div>
+        <div class="eq-line"><strong>État optimal x<sub>2</sub>*(t) :</strong> &nbsp; x<sub>2</sub>*(t) = 1.5 t<sup>2</sup> - 4 t + 2</div>
+        <div class="eq-line"><strong>Coétat optimal p*(t) :</strong> &nbsp; p<sub>1</sub>*(t) = 6, &nbsp; p<sub>2</sub>*(t) = -6 t + 8</div>
+        <div class="eq-line"><strong>Coût optimal J* :</strong> &nbsp; J* = &int;<sub>0</sub><sup>2</sup> (3t - 4)<sup>2</sup> dt = [(3t - 4)<sup>3</sup> / 9]<sub>0</sub><sup>2</sup> = (8 + 64) / 9 = <strong>8</strong></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Grandeur</th>
+              <th>Expression Analytique</th>
+              <th>t = 0</th>
+              <th>t = 1</th>
+              <th>t = 2</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="label-col">Position x<sub>1</sub>*(t)</td>
+              <td>0.5t³ - 2t² + 2t + 1</td>
+              <td>1.000</td>
+              <td>1.500</td>
+              <td>1.000</td>
+            </tr>
+            <tr>
+              <td class="label-col">Vitesse x<sub>2</sub>*(t)</td>
+              <td>1.5t² - 4t + 2</td>
+              <td>2.000</td>
+              <td>-0.500</td>
+              <td>0.000</td>
+            </tr>
+            <tr>
+              <td class="label-col">Commande u*(t)</td>
+              <td>3t - 4</td>
+              <td>-4.000</td>
+              <td>-1.000</td>
+              <td>2.000</td>
+            </tr>
+            <tr>
+              <td class="label-col">Adjoint p<sub>1</sub>*(t)</td>
+              <td>6</td>
+              <td>6.000</td>
+              <td>6.000</td>
+              <td>6.000</td>
+            </tr>
+            <tr>
+              <td class="label-col">Adjoint p<sub>2</sub>*(t)</td>
+              <td>-6t + 8</td>
+              <td>8.000</td>
+              <td>2.000</td>
+              <td>-4.000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Travail de Laboratoire (Q1 à Q8) -->
+    <section id="labo" class="card">
+      <div class="step-header">
+        <span class="step-num violet">II</span>
+        <h2>Travail de Laboratoire — Résolution Symbolique MATLAB (Q1 à Q8)</h2>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q1</span> Substitution de la commande optimale u*(t) dans le système d'état et adjoint</div>
+        <p>En remplaçant <em>u</em>*(<em>t</em>) = -½ <em>p</em><sub>2</sub>(<em>t</em>) dans les équations d'état et adjointes, on obtient le système différentiel couplé de 4 équations d'ordre 1 :</p>
+        <div class="math-box" style="margin-bottom:0;">
+          <div class="eq-line">ẋ<sub>1</sub>(t) = x<sub>2</sub>(t)</div>
+          <div class="eq-line">ẋ<sub>2</sub>(t) = -0.5 &middot; p<sub>2</sub>(t)</div>
+          <div class="eq-line">ṗ<sub>1</sub>(t) = 0</div>
+          <div class="eq-line">ṗ<sub>2</sub>(t) = -p<sub>1</sub>(t)</div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q2</span> Résolution du problème aux limites avec <code>dsolve</code></div>
+        <p>Déclaration des variables symboliques et résolution avec les conditions aux limites <em>X</em>(0) = [1, 2]<sup>T</sup> et <em>X</em>(2) = [1, 0]<sup>T</sup> :</p>
+        <pre style="border-radius:var(--radius-sm);">syms t x1(t) x2(t) p1(t) p2(t)
+ode1 = diff(x1(t), t) == x2(t);
+ode2 = diff(x2(t), t) == -0.5 * p2(t);
+ode3 = diff(p1(t), t) == 0;
+ode4 = diff(p2(t), t) == -p1(t);
+conds = [x1(0) == 1, x2(0) == 2, x1(2) == 1, x2(2) == 0];
+S = dsolve([ode1, ode2, ode3, ode4], conds);</pre>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q3</span> Simplification et affichage des trajectoires optimales (<code>simplify</code> &amp; <code>pretty</code>)</div>
+        <pre style="border-radius:var(--radius-sm);">x1_opt = simplify(S.x1);   pretty(x1_opt)   %  t^3/2 - 2*t^2 + 2*t + 1
+x2_opt = simplify(S.x2);   pretty(x2_opt)   %  (3*t^2)/2 - 4*t + 2
+p1_opt = simplify(S.p1);   pretty(p1_opt)   %  6
+p2_opt = simplify(S.p2);   pretty(p2_opt)   %  8 - 6*t</pre>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q4</span> Calcul, simplification et affichage de la commande optimale u*(t)</div>
+        <pre style="border-radius:var(--radius-sm);">u_opt = simplify(-0.5 * p2_opt);
+pretty(u_opt)                               %  3*t - 4</pre>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag violet">Q5</span> Comparaison : Préparation Manuelle vs MATLAB (<code>dsolve</code>)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Préparation Analytique</th>
+                <th>Résultat MATLAB (<code>dsolve</code>)</th>
+                <th>Résidu / Écart</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="label-col">x<sub>1</sub>*(t)</td>
+                <td>0.5t³ - 2t² + 2t + 1</td>
+                <td>t³/2 - 2t² + 2t + 1</td>
+                <td class="ok-col">0 (Identique)</td>
+              </tr>
+              <tr>
+                <td class="label-col">x<sub>2</sub>*(t)</td>
+                <td>1.5t² - 4t + 2</td>
+                <td>(3t²)/2 - 4t + 2</td>
+                <td class="ok-col">0 (Identique)</td>
+              </tr>
+              <tr>
+                <td class="label-col">p<sub>1</sub>*(t)</td>
+                <td>6</td>
+                <td>6</td>
+                <td class="ok-col">0 (Identique)</td>
+              </tr>
+              <tr>
+                <td class="label-col">p<sub>2</sub>*(t)</td>
+                <td>-6t + 8</td>
+                <td>8 - 6t</td>
+                <td class="ok-col">0 (Identique)</td>
+              </tr>
+              <tr>
+                <td class="label-col">u*(t)</td>
+                <td>3t - 4</td>
+                <td>3t - 4</td>
+                <td class="ok-col">0 (Identique)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q6</span> Vecteur de temps (pas d'échantillonnage T<sub>e</sub> = 0.01 s)</div>
+        <pre style="border-radius:var(--radius-sm);">t_vec = 0:0.01:2;   % 201 échantillons sur l'horizon [0, 2]</pre>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title"><span class="q-tag">Q7</span> Évaluation numérique des trajectoires et de la commande avec <code>subs</code></div>
+        <pre style="border-radius:var(--radius-sm);">x1opt = double(subs(x1_opt, t, t_vec));
+x2opt = double(subs(x2_opt, t, t_vec));
+uopt  = double(subs(u_opt,  t, t_vec));</pre>
+      </div>
+
+      <div class="q-block" style="margin-bottom:0;">
+        <div class="q-title"><span class="q-tag">Q8</span> Tracé des résultats sur deux figures distinctes</div>
+        <p style="margin-bottom:8px;">
+          Conformément à l'énoncé, les trajectoires d'état <strong>(x<sub>1</sub>*, x<sub>2</sub>*)</strong> sont tracées sur la
+          <strong>Figure 1</strong>, et la loi de commande optimale <strong>u*</strong> est tracée séparément sur la
+          <strong>Figure 2</strong>, chacune avec grille, légende et axes étiquetés.
+        </p>
+      </div>
+    </section>
+
+    <!-- 6. Visualisation Interactive (2 figures séparées comme Q8) -->
+    <section id="visualisation" class="card">
+      <div class="step-header">
+        <span class="step-num emerald">III</span>
+        <h2>Visualisation Interactive (Conforme à la Question Q8)</h2>
+      </div>
+      <p>
+        Déplacez le curseur temporel <em>t</em> &isin; [0, 2] pour inspecter les valeurs instantanées synchronisées sur
+        les deux figures distinctes : <strong>Figure 1</strong> (états optimaux) et <strong>Figure 2</strong> (commande optimale).
+      </p>
+
+      <div class="controls-bar">
+        <div class="control-item">
+          <label for="tSlider">
+            <span>Instant d'observation t</span>
+            <span class="val" id="tVal">1.00 s</span>
+          </label>
+          <input id="tSlider" type="range" min="0" max="2" step="0.01" value="1.00" />
+        </div>
+        <div class="control-item">
+          <label>
+            <span>Discrétisation</span>
+            <span class="val">T<sub>e</sub> = 0.01 s (201 pts)</span>
+          </label>
+          <p style="font-size:0.84rem; margin:0; color:var(--text-muted);">
+            X(0) = [1, 2]<sup>T</sup> &rarr; X(2) = [1, 0]<sup>T</sup>
+          </p>
+        </div>
+      </div>
+
+      <div class="readout-strip">
+        <div class="readout">
+          <span class="k">x<sub>1</sub>*(t) [Position]</span>
+          <span class="v" id="outX1">1.5000</span>
+        </div>
+        <div class="readout">
+          <span class="k">x<sub>2</sub>*(t) [Vitesse]</span>
+          <span class="v" id="outX2">-0.5000</span>
+        </div>
+        <div class="readout">
+          <span class="k">u*(t) [Commande]</span>
+          <span class="v" id="outU">-1.0000</span>
+        </div>
+        <div class="readout">
+          <span class="k">p<sub>2</sub>*(t) [Adjoint]</span>
+          <span class="v" id="outP2">2.0000</span>
+        </div>
+        <div class="readout">
+          <span class="k">Coût cumulé &int;<sub>0</sub><sup>t</sup> u*² d&tau;</span>
+          <span class="v" id="outJ">3.6667 / 8.0000</span>
+        </div>
+      </div>
+
+      <div class="plots-grid">
+        <div class="canvas-wrap">
+          <div class="plot-title">
+            <span>Figure 1 — Trajectoires d'état optimales</span>
+            <span class="sub">x₁*(t), x₂*(t)</span>
+          </div>
+          <canvas id="fig1Canvas" class="plot-canvas"></canvas>
+          <div class="legend-row">
+            <span><i class="leg-dot" style="background:#38d9f5;"></i>x<sub>1</sub>*(t) = 0.5t³ - 2t² + 2t + 1</span>
+            <span><i class="leg-dot" style="background:#9b6bff;"></i>x<sub>2</sub>*(t) = 1.5t² - 4t + 2</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <div class="plot-title">
+            <span>Figure 2 — Loi de commande optimale</span>
+            <span class="sub">u*(t)</span>
+          </div>
+          <canvas id="fig2Canvas" class="plot-canvas"></canvas>
+          <div class="legend-row">
+            <span><i class="leg-dot" style="background:#34d399;"></i>u*(t) = 3t - 4</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Commentaires & Conclusions -->
+    <section id="conclusions" class="card">
+      <div class="step-header">
+        <span class="step-num violet">IV</span>
+        <h2>Commentaires &amp; Conclusions</h2>
+      </div>
+      <ul class="clean-list">
+        <li>
+          <strong>Nature de la commande optimale :</strong> Pour un double intégrateur minimisant l'énergie quadratique
+          <em>J</em> = &int;<sub>0</sub><sup>2</sup> <em>u</em><sup>2</sup>(<em>t</em>) <em>dt</em>, la commande optimale est
+          une fonction <strong>linéaire affine du temps</strong> : <em>u</em>*(<em>t</em>) = 3<em>t</em> &minus; 4. Elle commence
+          par une décélération forte (<em>u</em>(0) = &minus;4), s'annule à <em>t</em> = 4/3 s, puis accélère positivement
+          jusqu'à <em>u</em>(2) = +2 pour annuler exactement la vitesse finale.
+        </li>
+        <li>
+          <strong>Inversion de vitesse et dépassement de position :</strong> La vitesse initiale étant positive (<em>x</em><sub>2</sub>(0) = 2),
+          la position <em>x</em><sub>1</sub>*(<em>t</em>) augmente d'abord jusqu'à un maximum local autour de <em>t</em> &approx; 0.63 s
+          (et vaut 1.5 à <em>t</em> = 1 s), puis revient de manière lisse et sans discontinuité à <em>x</em><sub>1</sub>(2) = 1
+          avec une vitesse finale nulle <em>x</em><sub>2</sub>(2) = 0.
+        </li>
+        <li>
+          <strong>Validation croisée analytique / symbolique :</strong> Les expressions obtenues manuellement par le
+          Principe du Minimum de Pontriaguine concordent exactement avec la résolution symbolique MATLAB (<code>dsolve</code>),
+          avec un résidu nul sur l'ensemble des variables d'état, adjointes et de commande.
+        </li>
+        <li>
+          <strong>Vérification optionnelle sous Simulink :</strong> En boucle ouverte, on peut valider ces résultats en
+          injectant le signal <em>u</em>*(<em>t</em>) = 3<em>t</em> &minus; 4 (bloc <em>Ramp</em> / <em>Clock + Gain + Constant</em>)
+          dans une chaîne de deux intégrateurs initialisés à <em>x</em><sub>2</sub>(0) = 2 et <em>x</em><sub>1</sub>(0) = 1 :
+          les sorties atteignent exactement <em>x</em><sub>1</sub>(2) = 1 et <em>x</em><sub>2</sub>(2) = 0 à <em>t</em> = 2 s.
+        </li>
+      </ul>
+    </section>
+
+    <!-- 8. Script MATLAB Complet (Q1–Q8) -->
+    <section id="matlab" class="card">
+      <div class="step-header">
+        <span class="step-num">V</span>
+        <h2>Script MATLAB Complet — <code>tp1_commande_optimale.m</code></h2>
+      </div>
+      <p>
+        Script complet couvrant les questions <strong>Q1 à Q8</strong> du travail de laboratoire (résolution symbolique,
+        simplification, affichage, échantillonnage <em>T</em><sub>e</sub> = 0.01 s, évaluation via <code>subs</code> et tracé sur deux figures distinctes).
+      </p>
+
+      <div class="code-header">
+        <span>tp1_commande_optimale.m</span>
+        <button class="copy-btn" id="copyBtn" type="button">Copier le code</button>
+      </div>
+      <pre id="matlabCode">%% TP1 - Commande Optimale (Principe du Minimum de Pontriaguine)
+%  U.S.T.H.B / F.G.E - Departement d'Automatique - Master 2 (2026-2027)
+%  Etudiant : Dahane Ahmed Lamine
+clear; clc; close all;
+
+%% Q1 : Modele d'etat et systeme adjoint apres substitution de u* = -0.5*p2
+syms t x1(t) x2(t) p1(t) p2(t)
+
+u_expr = -0.5 * p2(t);
+ode1 = diff(x1(t), t) == x2(t);
+ode2 = diff(x2(t), t) == u_expr;
+ode3 = diff(p1(t), t) == 0;
+ode4 = diff(p2(t), t) == -p1(t);
+
+%% Q2 : Resolution symbolique avec dsolve
+conds = [x1(0) == 1, x2(0) == 2, x1(2) == 1, x2(2) == 0];
+S = dsolve([ode1, ode2, ode3, ode4], conds);
+
+%% Q3 : Simplification et affichage des trajectoires et etats adjoints
+x1_opt = simplify(S.x1);
+x2_opt = simplify(S.x2);
+p1_opt = simplify(S.p1);
+p2_opt = simplify(S.p2);
+
+disp('=== x1*(t) ==='); pretty(x1_opt);
+disp('=== x2*(t) ==='); pretty(x2_opt);
+disp('=== p1*(t) ==='); pretty(p1_opt);
+disp('=== p2*(t) ==='); pretty(p2_opt);
+
+%% Q4 : Calcul, simplification et affichage de la commande optimale u*(t)
+u_opt = simplify(-0.5 * p2_opt);
+disp('=== u*(t) ===');  pretty(u_opt);
+
+%% Q5 : Verification (residu symbolique par rapport a la preparation)
+disp('=== Verification analytique ===');
+disp(['Residu x1 : ', char(simplify(x1_opt - (0.5*t^3 - 2*t^2 + 2*t + 1)))]);
+disp(['Residu x2 : ', char(simplify(x2_opt - (1.5*t^2 - 4*t + 2)))]);
+disp(['Residu u  : ', char(simplify(u_opt  - (3*t - 4)))]);
+
+%% Q6 : Vecteur de temps de t0 = 0 a tf = 2 avec Te = 0.01
+t_vec = 0:0.01:2;
+
+%% Q7 : Calcul numerique des vecteurs avec subs
+x1opt = double(subs(x1_opt, t, t_vec));
+x2opt = double(subs(x2_opt, t, t_vec));
+uopt  = double(subs(u_opt,  t, t_vec));
+
+%% Q8 : Trace sur deux figures distinctes
+figure(1);
+plot(t_vec, x1opt, 'LineWidth', 2); hold on;
+plot(t_vec, x2opt, 'LineWidth', 2);
+grid on;
+xlabel('Temps t (s)');
+ylabel('Etats optimaux');
+title('TP1 - Trajectoires d''etat optimales x_1^*(t) et x_2^*(t)');
+legend('x_1^*(t) (Position)', 'x_2^*(t) (Vitesse)', 'Location', 'best');
+
+figure(2);
+plot(t_vec, uopt, 'LineWidth', 2, 'Color', [0.1 0.75 0.5]);
+grid on;
+xlabel('Temps t (s)');
+ylabel('Commande optimale u^*(t)');
+title('TP1 - Loi de commande optimale u^*(t)');
+legend('u^*(t) = 3t - 4', 'Location', 'best');</pre>
+    </section>
+
+    <footer class="note">
+      U.S.T.H.B / F.G.E — Département d'Automatique • Master 2 (2026–2027) • TP1 Commande Optimale — Dahane Ahmed Lamine
+    </footer>
+  </div>
+
+  <script>
+    // Subtle animated starfield background
+    (function initStars() {
+      const canvas = document.getElementById("starfield");
+      const ctx = canvas.getContext("2d");
+      let w, h, stars;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const count = Math.min(140, Math.floor((w * h) / 11000));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.4 + 0.3,
+          a: Math.random() * 0.75 + 0.15,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.a += s.tw;
+          const alpha = 0.25 + 0.55 * Math.abs(Math.sin(s.a));
+          ctx.fillStyle = `rgba(210, 228, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      draw();
+    })();
+
+    // Analytical functions for TP1
+    const x1Opt = (t) => 0.5 * t * t * t - 2 * t * t + 2 * t + 1;
+    const x2Opt = (t) => 1.5 * t * t - 4 * t + 2;
+    const uOpt  = (t) => 3 * t - 4;
+    const p2Opt = (t) => -6 * t + 8;
+    const costUpTo = (t) => (Math.pow(3 * t - 4, 3) - Math.pow(-4, 3)) / 9;
+
+    const slider = document.getElementById("tSlider");
+    const tVal   = document.getElementById("tVal");
+    const outX1  = document.getElementById("outX1");
+    const outX2  = document.getElementById("outX2");
+    const outU   = document.getElementById("outU");
+    const outP2  = document.getElementById("outP2");
+    const outJ   = document.getElementById("outJ");
+    const fig1   = document.getElementById("fig1Canvas");
+    const fig2   = document.getElementById("fig2Canvas");
+
+    function drawFigure(canvas, curves, yMin, yMax, yLabel, tCur) {
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      const pad = { top: 16, right: 20, bottom: 36, left: 46 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+
+      const toX = (t) => pad.left + (t / 2) * pw;
+      const toY = (y) => pad.top + ((yMax - y) / (yMax - yMin)) * ph;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Horizontal grid & Y labels
+      ctx.strokeStyle = "rgba(110, 168, 255, 0.13)";
+      ctx.lineWidth = 1;
+      for (let y = yMin; y <= yMax; y += 1) {
+        const py = toY(y);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(W - pad.right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#8ca0cf";
+        ctx.font = "11px monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(y.toFixed(0), pad.left - 8, py + 4);
+      }
+
+      // Vertical grid & X labels
+      for (let t = 0; t <= 2; t += 0.25) {
+        const px = toX(t);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, H - pad.bottom);
+        ctx.stroke();
+      }
+      for (let t = 0; t <= 2; t += 0.5) {
+        ctx.fillStyle = "#8ca0cf";
+        ctx.font = "11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(t.toFixed(1), toX(t), H - pad.bottom + 16);
+      }
+
+      // Axis labels
+      ctx.fillStyle = "#a8b7dc";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Temps t (s)", pad.left + pw / 2, H - 5);
+
+      ctx.save();
+      ctx.translate(13, pad.top + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+
+      // Zero axis highlight
+      if (yMin < 0 && yMax > 0) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, toY(0));
+        ctx.lineTo(W - pad.right, toY(0));
+        ctx.stroke();
+      }
+
+      // Curves
+      for (const c of curves) {
+        ctx.strokeStyle = c.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        const steps = 200;
+        for (let i = 0; i <= steps; i++) {
+          const tau = (i / steps) * 2;
+          const x = toX(tau);
+          const y = toY(c.fn(tau));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Synchronized cursor line
+      const mx = toX(tCur);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.82)";
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mx, pad.top);
+      ctx.lineTo(mx, H - pad.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const c of curves) {
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(mx, toY(c.fn(tCur)), 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#050814";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    function renderAll() {
+      const tCur = parseFloat(slider.value);
+      tVal.textContent = `${tCur.toFixed(2)} s`;
+      outX1.textContent = x1Opt(tCur).toFixed(4);
+      outX2.textContent = x2Opt(tCur).toFixed(4);
+      outU.textContent  = uOpt(tCur).toFixed(4);
+      outP2.textContent = p2Opt(tCur).toFixed(4);
+      outJ.textContent  = `${costUpTo(tCur).toFixed(4)} / 8.0000`;
+
+      drawFigure(
+        fig1,
+        [
+          { fn: x1Opt, color: "#38d9f5" },
+          { fn: x2Opt, color: "#9b6bff" }
+        ],
+        -1, 3, "États x₁*, x₂*", tCur
+      );
+
+      drawFigure(
+        fig2,
+        [{ fn: uOpt, color: "#34d399" }],
+        -5, 3, "Commande u*", tCur
+      );
+    }
+
+    slider.addEventListener("input", renderAll);
+    window.addEventListener("resize", renderAll);
+    renderAll();
+
+    // Copy MATLAB code button (uses execCommand for iframe compatibility)
+    const copyBtn = document.getElementById("copyBtn");
+    const matlabCode = document.getElementById("matlabCode");
+    copyBtn.addEventListener("click", () => {
+      const textarea = document.createElement("textarea");
+      textarea.value = matlabCode.textContent;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        copyBtn.textContent = "Copié !";
+        setTimeout(() => (copyBtn.textContent = "Copier le code"), 1600);
+      } catch {
+        copyBtn.textContent = "Erreur";
+      }
+      document.body.removeChild(textarea);
+    });
+  </script>
+</body>
+</html>
